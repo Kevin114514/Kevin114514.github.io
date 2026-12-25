@@ -1,0 +1,13 @@
+---
+import { Icon } from "astro-icon/components";
+import { profileConfig as config } from "../../config";
+import ImageWrapper from "../misc/ImageWrapper.astro";
+---
+<div class="card-base p-3">
+    {config.avatar && <ImageWrapper src={config.avatar} alt={config.avatar === "/placeholders/avatar.svg" ? "头像占位" : "头像"} class="mx-auto w-full max-w-[14rem] lg:max-w-none aspect-[6/5] rounded-xl" />}
+    {(config.name || config.bio || config.links.length > 0) && <div class="px-2 pt-3 text-center">
+        {config.name && <div class="font-bold text-xl mb-1 dark:text-neutral-50">{config.name}</div>}
+        {config.bio && <div class="text-neutral-400 mb-2.5">{config.bio}</div>}
+        {config.links.length > 0 && <div class="flex flex-wrap gap-2 justify-center mb-1">{config.links.map(item => <a rel="me noopener" aria-label={item.name} href={item.url} target="_blank" class="btn-regular rounded-lg h-10 px-3"><Icon name={item.icon} class="text-[1.5rem]" />{item.name}</a>)}</div>}
+    </div>}
+</div>
