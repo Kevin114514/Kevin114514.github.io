@@ -3,7 +3,7 @@ const endpoint = "https://busuanzi.9420.ltd/api";
 const perTabKey = (article: string) => `article-views:v1:${article}`;
 const validCount = (n: unknown): n is number => typeof n === "number" && Number.isSafeInteger(n) && n >= 0;
 
-type Visit = { key: string; count: number | null; stale: boolean; busy: boolean };
+type Visit = { key: string; count: number | null; busy: boolean };
 type Result = { count: number | null; mayRead: boolean };
 
 export function installArticleViews(win: Window, doc: Document, request: typeof fetch = fetch) {
@@ -20,11 +20,7 @@ export function installArticleViews(win: Window, doc: Document, request: typeof 
     }
 
     function render(node: HTMLOutputElement, visit: Visit | null) {
-        let text = "—";
-        if (visit && visit.count !== null) {
-            text = format.format(visit.count) + (visit.stale ? "（上次）" : "");
-        }
-        node.textContent = text;
+        node.textContent = visit && visit.count !== null ? format.format(visit.count) : "—";
         node.setAttribute("aria-busy", String(visit?.busy ?? false));
     }
 
@@ -57,7 +53,6 @@ export function installArticleViews(win: Window, doc: Document, request: typeof 
         if (active !== visit) return; // Old visits must not replace newer values, including the cache.
         if (result.count !== null) {
             visit.count = result.count;
-            visit.stale = false;
             try { win.sessionStorage.setItem(perTabKey(visit.key), String(result.count)); } catch { /* optional */ }
         }
         visit.busy = false;
@@ -79,7 +74,7 @@ export function installArticleViews(win: Window, doc: Document, request: typeof 
         if (active?.key === key) { render(node, active); return; }
         active = null;
         if (doc.visibilityState !== "visible" || (doc as Document & { prerendering?: boolean }).prerendering) return;
-        const visit: Visit = { key, count: previous(key), stale: true, busy: true };
+        const visit: Visit = { key, count: previous(key), busy: true };
         active = visit;
         render(node, visit);
         void record(visit);

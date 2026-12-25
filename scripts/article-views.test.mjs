@@ -82,7 +82,7 @@ test("refresh retains the previous server value, then recovers with GET without 
         return new Promise(resolve => { finishRead = resolve; });
     } });
     b.doc.dispatchEvent(new Event("DOMContentLoaded")); b.win.dispatchEvent(new Event("pageshow"));
-    assert.match(b.node.textContent, /47/); assert.notEqual(b.node.textContent, "47");
+    assert.equal(b.node.textContent, "47"); assert.equal(b.node["aria-busy"], "true");
     await tick(); assert.deepEqual(trace, ["POST", "GET"]);
     finishRead(ok(48)); await tick(); b.doc.dispatchEvent(new Event("visibilitychange"));
     assert.equal(b.node.textContent, "48"); assert.deepEqual(trace, ["POST", "GET"]);
@@ -98,11 +98,11 @@ test("a first visit with an aborted POST can read a real zero without sending an
     expire(); await tick(); assert.deepEqual(trace, ["POST", "GET"]); assert.equal(b.node.textContent, "0");
 });
 
-test("offline refresh labels a cached value as old, never borrows another article's value", async () => {
+test("offline refresh shows only the cached number and never borrows another article's value", async () => {
     const session = storage(), offline = async () => { throw Error("offline"); };
     browser({ session, service: async () => ok(5) }); await tick();
     const a = browser({ session, service: offline }); await tick();
-    assert.match(a.node.textContent, /5/); assert.notEqual(a.node.textContent, "5"); assert.equal(a.node["aria-busy"], "false");
+    assert.equal(a.node.textContent, "5"); assert.equal(a.node["aria-busy"], "false");
     const b = browser({ session, service: offline, path: "/posts/b/", article: "/posts/b/" }); await tick();
     assert.equal(b.node.textContent, "—"); assert.equal(b.calls, 2);
 });
@@ -121,7 +121,7 @@ test("a late same-article response after leaving and returning cannot overwrite 
     const b = browser({ session, service: () => new Promise(resolve => pending.push(resolve)) });
     b.go("/", null); b.go("/test/", "/test/"); pending[1](ok(8)); await tick(); pending[0](ok(7)); await tick();
     const offline = browser({ session, service: async () => { throw Error(); } }); await tick();
-    assert.equal(b.node.textContent, "8"); assert.match(offline.node.textContent, /8/);
+    assert.equal(b.node.textContent, "8"); assert.equal(offline.node.textContent, "8");
 });
 
 test("disabled storage and corrupt cached values do not break live reporting", async () => {
