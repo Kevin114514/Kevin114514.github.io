@@ -17,7 +17,7 @@ export const navBarConfig: NavBarConfig = {
 		LinkPreset.Home,
 		LinkPreset.Archive,
 		LinkPreset.About,
-		{ name: "GitHub", url: "https://github.com/saicaca/fuwari", external: true },
+		{ name: "GitHub", url: "https://github.com/Kevin114514", external: true },
 	],
 };
 export const profileConfig: ProfileConfig = { avatar: "/images/fuwari/avatar.png", name: "", bio: "", links: [] };
