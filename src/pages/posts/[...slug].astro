@@ -16,7 +16,7 @@ import { formatDateToYYYYMMDD } from "../../utils/date-utils";
 
 export async function getStaticPaths() {
 	const blogEntries = await getSortedPosts();
-	return blogEntries.filter((entry) => entry.slug !== "test").map((entry) => ({
+	return blogEntries.map((entry) => ({
 		params: { slug: entry.slug },
 		props: { entry },
 	}));

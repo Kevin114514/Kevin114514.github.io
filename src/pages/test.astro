@@ -1,7 +1,0 @@
----
-import Post from "./posts/[...slug].astro";
-import { getSortedPosts } from "../utils/content-utils";
-const entry = (await getSortedPosts()).find((post) => post.slug === "test");
-if (!entry) throw new Error("Missing Test post");
----
-<Post entry={entry} />

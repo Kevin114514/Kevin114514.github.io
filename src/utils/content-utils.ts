@@ -14,7 +14,12 @@ async function getRawSortedPosts() {
 		const dateB = new Date(b.data.published);
 		return dateA > dateB ? -1 : 1;
 	});
-	return sorted;
+	// entry.id is the file path relative to src/content/posts, including the extension.
+	// Derive every public link from that path, never from the title or a frontmatter alias.
+	return sorted.map((entry) => ({
+		...entry,
+		slug: entry.id.replace(/\\/g, "/").replace(/\.(md|mdx|markdown)$/i, "").normalize("NFC"),
+	}));
 }
 
 export async function getSortedPosts() {

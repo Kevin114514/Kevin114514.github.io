@@ -13,7 +13,7 @@ function joinUrl(...parts: string[]): string {
 }
 
 export function getPostUrlBySlug(slug: string): string {
-	return url(slug === "test" ? "/test/" : `/posts/${slug}/`);
+	return url(`/posts/${slug.split("/").map(encodeURIComponent).join("/")}/`);
 }
 
 export function getTagUrl(tag: string): string {

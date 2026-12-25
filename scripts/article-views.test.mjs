@@ -20,7 +20,7 @@ function storage() {
     const values = new Map();
     return { getItem: k => values.get(k) ?? null, setItem: (k, v) => values.set(k, String(v)) };
 }
-function browser({ path = "/test/", article = "/test/", origin = site, visibility = "visible", service = sharedService(), session = storage(), readyState = "complete", timers = { setTimeout, clearTimeout } } = {}) {
+function browser({ path = "/posts/sample/", article = "/posts/sample/", origin = site, visibility = "visible", service = sharedService(), session = storage(), readyState = "complete", timers = { setTimeout, clearTimeout } } = {}) {
     const win = new EventTarget(), doc = new EventTarget();
     let node, calls = 0;
     Object.assign(win, timers, { sessionStorage: session });
@@ -39,16 +39,16 @@ function browser({ path = "/test/", article = "/test/", origin = site, visibilit
 test("independent browsers and a refresh share a per-article total", async () => {
     const service = sharedService();
     const first = browser({ service }); await tick(); assert.equal(first.node.textContent, "1");
-    const second = browser({ service, path: "/test/?from=home#body" }); await tick(); assert.equal(second.node.textContent, "2");
+    const second = browser({ service, path: "/posts/sample/?from=home#body" }); await tick(); assert.equal(second.node.textContent, "2");
     const refreshed = browser({ service }); await tick(); assert.equal(refreshed.node.textContent, "3");
     const other = browser({ service, path: "/posts/other/", article: "/posts/other/" }); await tick(); assert.equal(other.node.textContent, "1");
 });
 test("first load, page events, tab focus, query and hash do not duplicate a visit; re-entry counts", async () => {
     const b = browser({ path: "/", article: null }); assert.equal(b.calls, 0);
-    b.go("/test/", "/test/"); b.win.dispatchEvent(new Event("pageshow"));
-    b.doc.dispatchEvent(new Event("visibilitychange")); b.go("/test/?q=1#part", "/test/");
+    b.go("/posts/sample/", "/posts/sample/"); b.win.dispatchEvent(new Event("pageshow"));
+    b.doc.dispatchEvent(new Event("visibilitychange")); b.go("/posts/sample/?q=1#part", "/posts/sample/");
     await tick(); assert.equal(b.calls, 1); assert.equal(b.node.textContent, "1");
-    b.go("/archive/", null); b.go("/test/", "/test/"); await tick();
+    b.go("/archive/", null); b.go("/posts/sample/", "/posts/sample/"); await tick();
     assert.equal(b.calls, 2); assert.equal(b.node.textContent, "2");
     b.win.dispatchEvent(Object.assign(new Event("pageshow"), { persisted: true })); await tick();
     assert.equal(b.node.textContent, "3");
@@ -119,7 +119,7 @@ test("failures are bounded; explicit access/rate limits cause no follow-up reque
 test("a late same-article response after leaving and returning cannot overwrite newer cache", async () => {
     const session = storage(), pending = [];
     const b = browser({ session, service: () => new Promise(resolve => pending.push(resolve)) });
-    b.go("/", null); b.go("/test/", "/test/"); pending[1](ok(8)); await tick(); pending[0](ok(7)); await tick();
+    b.go("/", null); b.go("/posts/sample/", "/posts/sample/"); pending[1](ok(8)); await tick(); pending[0](ok(7)); await tick();
     const offline = browser({ session, service: async () => { throw Error(); } }); await tick();
     assert.equal(b.node.textContent, "8"); assert.equal(offline.node.textContent, "8");
 });
