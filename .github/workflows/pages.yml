@@ -33,7 +33,7 @@ jobs:
           test -s dist/test/index.html
           test -s dist/images/fuwari/banner.png
           test -s dist/images/fuwari/avatar.png
-          test -s dist/images/fuwari/cover.jpeg
+          test -s dist/images/test-123655095-p0.webp
           test -s dist/pagefind/pagefind.js
           python3 scripts/check-theme.py dist
           node --experimental-strip-types --test scripts/article-views.test.mjs
