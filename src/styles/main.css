@@ -1,4 +1,13 @@
+/* Compile shared @apply classes and their consumers in the same Tailwind pass. */
+@import "./markdown.css";
+@import "./expressive-code.css";
+@import "./scrollbar.css";
+@import "./photoswipe.css";
+@import "./transition.css";
+
+@tailwind base;
 @tailwind components;
+@tailwind utilities;
 
 @layer components {
     .card-base {

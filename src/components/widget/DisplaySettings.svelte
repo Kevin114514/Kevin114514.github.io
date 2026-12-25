@@ -1,17 +1,24 @@
 <script lang="ts">
 import I18nKey from "@i18n/i18nKey";
 import { i18n } from "@i18n/translation";
-import Icon from "@iconify/svelte";
-import { getDefaultHue, getHue, setHue } from "@utils/setting-utils";
+import Icon from "@iconify/svelte/dist/OfflineIcon.svelte";
+import { getHue, setHue } from "@utils/setting-utils";
+import { onMount } from "svelte";
 
-let hue = getHue();
-const defaultHue = getDefaultHue();
+export let resetIcon: { body: string; width: number; height: number };
+export let defaultHue: number;
+let hue = defaultHue;
+let mounted = false;
+onMount(() => {
+	hue = getHue();
+	mounted = true;
+});
 
 function resetHue() {
-	hue = getDefaultHue();
+	hue = defaultHue;
 }
 
-$: if (hue || hue === 0) {
+$: if (mounted && Number.isFinite(hue)) {
 	setHue(hue);
 }
 </script>
@@ -26,7 +33,7 @@ $: if (hue || hue === 0) {
             <button aria-label="Reset to Default" class="btn-regular w-7 h-7 rounded-md  active:scale-90 will-change-transform"
                     class:opacity-0={hue === defaultHue} class:pointer-events-none={hue === defaultHue} on:click={resetHue}>
                 <div class="text-[var(--btn-content)]">
-                    <Icon icon="fa6-solid:arrow-rotate-left" class="text-[0.875rem]"></Icon>
+                    <Icon icon={resetIcon} class="text-[0.875rem]"></Icon>
                 </div>
             </button>
         </div>

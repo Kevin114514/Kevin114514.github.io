@@ -18,6 +18,10 @@ import {
 import type { Favicon } from "../types/config";
 import { pathsEqual, url } from "../utils/url-utils";
 import "katex/dist/katex.css";
+// Shared by every route; loading theme CSS must not depend on resolving an image.
+import "../styles/variables.styl";
+import "../styles/main.css";
+import "../styles/markdown-extend.styl";
 
 interface Props {
 	title?: string;
@@ -267,7 +271,7 @@ function setClickOutsideToClose(panel: string, ignores: string[]) {
 				return;
 			}
 		}
-		panelDom!.classList.add("float-panel-closed");
+		panelDom?.classList.add("float-panel-closed");
 	});
 }
 setClickOutsideToClose("display-setting", ["display-setting", "display-settings-switch"])

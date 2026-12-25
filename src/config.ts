@@ -12,7 +12,14 @@ export const siteConfig: SiteConfig = {
 	favicon: defaultFavicons,
 };
 
-export const navBarConfig: NavBarConfig = { links: [LinkPreset.Home, LinkPreset.Archive] };
+export const navBarConfig: NavBarConfig = {
+	links: [
+		LinkPreset.Home,
+		LinkPreset.Archive,
+		LinkPreset.About,
+		{ name: "GitHub", url: "https://github.com/saicaca/fuwari", external: true },
+	],
+};
 export const profileConfig: ProfileConfig = { avatar: "/images/fuwari/avatar.png", name: "", bio: "", links: [] };
 export const licenseConfig: LicenseConfig = { enable: false, name: "", url: "" };
 export const expressiveCodeConfig: ExpressiveCodeConfig = { theme: "github-dark" };

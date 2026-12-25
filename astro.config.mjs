@@ -31,6 +31,7 @@ export default defineConfig({
 	trailingSlash: "always",
 	integrations: [
 		tailwind({
+			applyBaseStyles: false, // The shared theme entry emits base, components and utilities in order.
 			nesting: true,
 		}),
 		swup({
