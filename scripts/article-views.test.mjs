@@ -16,11 +16,15 @@ function sharedService() {
         return Response.json({ success: true, data: { page_pv: n } });
     };
 }
-function browser({ path = "/test/", article = "/test/", origin = site, visibility = "visible", service = sharedService() } = {}) {
+function storage() {
+    const values = new Map();
+    return { getItem: k => values.get(k) ?? null, setItem: (k, v) => values.set(k, String(v)) };
+}
+function browser({ path = "/test/", article = "/test/", origin = site, visibility = "visible", service = sharedService(), session = storage(), readyState = "complete", timers = { setTimeout, clearTimeout } } = {}) {
     const win = new EventTarget(), doc = new EventTarget();
     let node, calls = 0;
-    Object.assign(win, { setTimeout, clearTimeout });
-    Object.assign(doc, { readyState: "complete", visibilityState: visibility, querySelector: () => node });
+    Object.assign(win, timers, { sessionStorage: session });
+    Object.assign(doc, { readyState, visibilityState: visibility, querySelector: () => node });
     function place(path, article) {
         win.location = new URL(path, origin);
         node = article ? { dataset: { articleViews: site + article }, textContent: "—", setAttribute(key, value) { this[key] = value; } } : null;
@@ -65,9 +69,63 @@ test("a delayed response cannot overwrite the next article", async () => {
     pending[0](Response.json({ success: true, data: { page_pv: 99 } })); await tick();
     assert.equal(b.node.textContent, "8");
 });
-test("failed or invalid responses show no fake zero and do not retry a write", async () => {
-    for (const service of [async () => { throw Error("offline"); }, async () => new Response(null, { status: 429 }), async () => Response.json({ success: false }), async () => Response.json({ success: true, data: { page_pv: -1 } })]) {
-        const b = browser({ service }); await tick(); b.doc.dispatchEvent(new Event("swup:page:view"));
-        assert.equal(b.node.textContent, "—"); assert.equal(b.node["aria-busy"], "false"); assert.equal(b.calls, 1);
+const ok = n => Response.json({ success: true, data: { page_pv: n } });
+
+test("refresh retains the previous server value, then recovers with GET without counting twice", async () => {
+    const session = storage(), trace = [];
+    const first = browser({ session, service: async () => ok(47) }); await tick();
+    assert.equal(first.node.textContent, "47");
+    let finishRead;
+    const b = browser({ session, readyState: "loading", service: async (_url, opts) => {
+        trace.push(opts.method);
+        if (opts.method === "POST") throw Error("response lost after counting");
+        return new Promise(resolve => { finishRead = resolve; });
+    } });
+    b.doc.dispatchEvent(new Event("DOMContentLoaded")); b.win.dispatchEvent(new Event("pageshow"));
+    assert.match(b.node.textContent, /47/); assert.notEqual(b.node.textContent, "47");
+    await tick(); assert.deepEqual(trace, ["POST", "GET"]);
+    finishRead(ok(48)); await tick(); b.doc.dispatchEvent(new Event("visibilitychange"));
+    assert.equal(b.node.textContent, "48"); assert.deepEqual(trace, ["POST", "GET"]);
+});
+
+test("a first visit with an aborted POST can read a real zero without sending another POST", async () => {
+    const trace = []; let expire;
+    const b = browser({ timers: { setTimeout(fn) { expire = fn; return 1; }, clearTimeout() {} }, service: async (_url, opts) => {
+        trace.push(opts.method);
+        if (opts.method === "GET") return ok(0);
+        return new Promise((_resolve, reject) => opts.signal.addEventListener("abort", () => reject(Error("timeout"))));
+    } });
+    expire(); await tick(); assert.deepEqual(trace, ["POST", "GET"]); assert.equal(b.node.textContent, "0");
+});
+
+test("offline refresh labels a cached value as old, never borrows another article's value", async () => {
+    const session = storage(), offline = async () => { throw Error("offline"); };
+    browser({ session, service: async () => ok(5) }); await tick();
+    const a = browser({ session, service: offline }); await tick();
+    assert.match(a.node.textContent, /5/); assert.notEqual(a.node.textContent, "5"); assert.equal(a.node["aria-busy"], "false");
+    const b = browser({ session, service: offline, path: "/posts/b/", article: "/posts/b/" }); await tick();
+    assert.equal(b.node.textContent, "—"); assert.equal(b.calls, 2);
+});
+
+test("failures are bounded; explicit access/rate limits cause no follow-up request", async () => {
+    for (const [reply, methods] of [[() => { throw Error("offline"); }, ["POST", "GET"]], [() => new Response(null, { status: 429 }), ["POST"]], [() => new Response(null, { status: 403 }), ["POST"]], [() => Response.json({ success: false }), ["POST", "GET"]], [() => ok(-1), ["POST", "GET"]]]) {
+        const trace = [];
+        const b = browser({ service: async (_url, opts) => { trace.push(opts.method); return reply(); } });
+        await tick(); b.doc.dispatchEvent(new Event("swup:page:view"));
+        assert.equal(b.node.textContent, "—"); assert.equal(b.node["aria-busy"], "false"); assert.deepEqual(trace, methods);
+    }
+});
+
+test("a late same-article response after leaving and returning cannot overwrite newer cache", async () => {
+    const session = storage(), pending = [];
+    const b = browser({ session, service: () => new Promise(resolve => pending.push(resolve)) });
+    b.go("/", null); b.go("/test/", "/test/"); pending[1](ok(8)); await tick(); pending[0](ok(7)); await tick();
+    const offline = browser({ session, service: async () => { throw Error(); } }); await tick();
+    assert.equal(b.node.textContent, "8"); assert.match(offline.node.textContent, /8/);
+});
+
+test("disabled storage and corrupt cached values do not break live reporting", async () => {
+    for (const session of [{ getItem() { throw Error(); }, setItem() { throw Error(); } }, { getItem: () => "broken", setItem() {} }]) {
+        const b = browser({ session, service: async () => ok(2) }); await tick(); assert.equal(b.node.textContent, "2");
     }
 });
